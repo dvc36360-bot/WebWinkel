@@ -17,9 +17,7 @@ const msg = (el, text, bad = false) => {
 
 const getUser = async () => {
   if (!window.sb) {
-    throw new Error(
-      "Supabase is nog nie ingestel nie. Voltooi config.js."
-    );
+    throw new Error("Supabase is nie ingestel nie. Kontroleer config.js.");
   }
 
   const { data, error } = await sb.auth.getUser();
@@ -35,7 +33,7 @@ const requireUser = async (admin = false) => {
   try {
     user = await getUser();
   } catch (error) {
-    console.error("User verification error:", error);
+    console.error("Login error:", error);
     msg($("#notice"), error.message, true);
     return null;
   }
@@ -48,25 +46,22 @@ const requireUser = async (admin = false) => {
   if (admin) {
     const { data, error } = await sb.rpc("is_admin");
 
+    alert(
+      "ADMIN DIAGNOSTIEK\n\n" +
+      "UID: " + user.id + "\n" +
+      "E-pos: " + user.email + "\n" +
+      "is_admin(): " + data + "\n" +
+      "Error: " + (error?.message || "Geen fout")
+    );
+
     if (error) {
-      console.error("Admin verification error:", error);
-
-      msg(
-        $("#notice"),
-        "Admin-kontrole kon nie voltooi word nie: " + error.message,
-        true
-      );
-
+      console.error("Admin error:", error);
+      msg($("#notice"), error.message, true);
       return null;
     }
 
     if (data !== true) {
-      alert("Hierdie rekening het nie admin-toegang nie.");
-
-      await sb.auth.signOut();
-
-      location.href = "login.html";
-
+      msg($("#notice"), "Admin-toegang is nie bevestig nie.", true);
       return null;
     }
   }
@@ -95,7 +90,6 @@ const applyTheme = async () => {
           : "dark";
 
       document.documentElement.dataset.theme = next;
-
       localStorage.setItem("ww-theme", next);
     });
   });
@@ -114,8 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       button.setAttribute("aria-expanded", String(open));
 
-      button.innerHTML =
-        "<span></span><span></span><span></span>";
+      button.innerHTML = "<span></span><span></span><span></span>";
     });
   });
 });
