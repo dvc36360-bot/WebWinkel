@@ -30,36 +30,37 @@ const getUser = async () => {
 };
 
 const requireUser = async (admin = false) => {
-  const user = await getUser();
+  let user;
+
+  try {
+    user = await getUser();
+  } catch (error) {
+    console.error("User verification error:", error);
+    msg($("#notice"), error.message, true);
+    return null;
+  }
 
   if (!user) {
-    location.href = admin
-      ? "login.html"
-      : "login.html";
-
+    location.href = "login.html";
     return null;
   }
 
   if (admin) {
-    const { data, error } = await sb
-      .from("admin_users")
-      .select("id")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data, error } = await sb.rpc("is_admin");
 
     if (error) {
       console.error("Admin verification error:", error);
 
       msg(
         $("#notice"),
-        "Kon nie admin-toegang bevestig nie: " + error.message,
+        "Admin-kontrole kon nie voltooi word nie: " + error.message,
         true
       );
 
       return null;
     }
 
-    if (!data) {
+    if (data !== true) {
       alert("Hierdie rekening het nie admin-toegang nie.");
 
       await sb.auth.signOut();
@@ -113,9 +114,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       button.setAttribute("aria-expanded", String(open));
 
-      button.innerHTML = open
-        ? "<span></span><span></span><span></span>"
-        : "<span></span><span></span><span></span>";
+      button.innerHTML =
+        "<span></span><span></span><span></span>";
     });
   });
 });
